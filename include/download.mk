@@ -351,6 +351,44 @@ define Download/default
   $(if $(PKG_HASH),HASH:=$(PKG_HASH))
 endef
 
+ARCHIVES_DIR?=$(TOPDIR)/archives
+
+# Prefer pre-downloaded archives under $(ARCHIVES_DIR) before any network
+# fetch, matching Buildroot's archives/ mechanism. Hard-link (or copy across
+# filesystems) when the expected hash matches (or is skip/unset), otherwise
+# warn and fall back to normal download.
+define Download/TryArchive
+	_arch_ok=0; \
+	_arch_file="$(ARCHIVES_DIR)/$(notdir $(FILE))"; \
+	if [ -f "$$$$_arch_file" ]; then \
+		_exp="$(strip $(if $(filter-out x,$(HASH)),$(HASH),$(if $(filter-out x,$(MIRROR_HASH)),$(MIRROR_HASH),$(MD5SUM))))"; \
+		case "$$$$_exp" in \
+			""|x|skip) _arch_ok=1 ;; \
+			*) \
+				if [ "$$$${#_exp}" = "32" ]; then \
+					_got="$$$$($(MKHASH) md5 "$$$$_arch_file")"; \
+				else \
+					_got="$$$$($(MKHASH) sha256 "$$$$_arch_file")"; \
+				fi; \
+				[ "$$$$_got" = "$$$$_exp" ] && _arch_ok=1; \
+				;; \
+		esac; \
+		if [ "$$$$_arch_ok" = "1" ]; then \
+			if [ ! "$$$$_arch_file" -ef "$(DL_DIR)/$(FILE)" ]; then \
+				echo "Using pre-downloaded archive: $$$$_arch_file"; \
+				rm -f "$(DL_DIR)/$(FILE)"; \
+				ln "$$$$_arch_file" "$(DL_DIR)/$(FILE)" 2>/dev/null || \
+				cp -f "$$$$_arch_file" "$(DL_DIR)/$(FILE)" || exit 1; \
+			fi; \
+		else \
+			echo "WARNING: archive $$$$_arch_file hash mismatch (expected $$$$_exp, got $$$$_got); falling back to download." >&2; \
+		fi; \
+	fi; \
+	if [ "$$$$_arch_ok" != "1" ] || [ -n "$(CHECK)" ]; then \
+		( $(1) ); \
+	fi
+endef
+
 define Download
   $(eval $(Download/Defaults))
   $(eval $(Download/$(1)))
@@ -368,10 +406,12 @@ define Download
   $(DL_DIR)/$(FILE):
 	mkdir -p $(DL_DIR)
 	$(call locked, \
-		$(if $(DownloadMethod/$(call dl_method,$(URL),$(PROTO))), \
-			$(call DownloadMethod/$(call dl_method,$(URL),$(PROTO)),check,$(if $(filter default,$(1)),PKG_,Download/$(1):)), \
-			$(DownloadMethod/unknown) \
-		),\
+		$(call Download/TryArchive, \
+			$(if $(DownloadMethod/$(call dl_method,$(URL),$(PROTO))), \
+				$(call DownloadMethod/$(call dl_method,$(URL),$(PROTO)),check,$(if $(filter default,$(1)),PKG_,Download/$(1):)), \
+				$(DownloadMethod/unknown) \
+			) \
+		), \
 		$(FILE))
 
 endef
