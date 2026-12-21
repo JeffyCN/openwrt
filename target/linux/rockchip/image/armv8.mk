@@ -468,3 +468,21 @@ define Device/xunlong_orangepi-r1-plus-lts
   DEVICE_PACKAGES := kmod-usb-net-rtl8152
 endef
 TARGET_DEVICES += xunlong_orangepi-r1-plus-lts
+
+### Generic rootfs-only profile for Rockchip ARM64 SoCs using a pre-built
+### SDK kernel. Produces a plain rootfs image without kernel, U-Boot, or DTB.
+define Build/rootfs-only-kernel
+	touch $@
+endef
+
+define Device/rockchip_sdk_rootfs
+  DEVICE_VENDOR := Rockchip
+  DEVICE_MODEL := SDK rootfs (pre-built kernel)
+  KERNEL := rootfs-only-kernel
+  KERNEL_INITRAMFS :=
+  DEVICE_DTS :=
+  IMAGE/rootfs.img := append-rootfs
+  IMAGES := rootfs.img
+  ARTIFACTS :=
+endef
+TARGET_DEVICES += rockchip_sdk_rootfs

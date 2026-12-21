@@ -17,6 +17,12 @@ include $(INCLUDE_DIR)/target.mk
 
 DEFAULT_PACKAGES += uboot-envtools partx-utils e2fsprogs mkf2fs kmod-gpio-button-hotplug
 
+# This tree builds a rootfs-only Rockchip target whose boot partition
+# carries the vendor kernel with every needed driver built in: no kernel
+# modules are shipped, so the rootfs works with any kernel version, and
+# the router/firewall packages are not needed on a DUT.
+DEFAULT_PACKAGES := $(filter-out firewall4 ppp ppp-mod-pppoe nftables odhcpd-ipv6only kmod-gpio-button-hotplug,$(DEFAULT_PACKAGES))
+
 KERNELNAME:=Image dtbs
 
 $(eval $(call BuildTarget))
