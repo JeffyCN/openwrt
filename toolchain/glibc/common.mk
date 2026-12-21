@@ -41,6 +41,12 @@ ifeq ($(ARCH),mips64)
   endif
 endif
 
+EXT_KERNEL_DIR:=$(abspath $(call qstrip,$(CONFIG_EXTERNAL_KERNEL_TREE)))
+ifneq ($(and $(EXT_KERNEL_DIR),$(wildcard $(EXT_KERNEL_DIR)/Makefile)),)
+  GLIBC_MIN_KERNEL:=$(shell awk -F= '/^VERSION[[:space:]]*=/{if(!v){gsub(/[^0-9]/,"",$$2);v=$$2}} /^PATCHLEVEL[[:space:]]*=/{if(!p){gsub(/[^0-9]/,"",$$2);p=$$2}} END{if(v!=""&&p!="") printf "%s.%s.0",v,p}' "$(EXT_KERNEL_DIR)/Makefile")
+endif
+GLIBC_MIN_KERNEL:=$(if $(GLIBC_MIN_KERNEL),$(GLIBC_MIN_KERNEL),$(if $(CONFIG_TARGET_rockchip),6.1.0,6.6.0))
+
 # -Os miscompiles w. 2.24 gcc5/gcc6
 # only -O2 tested by upstream changeset
 # "Optimize i386 syscall inlining for GCC 5"
@@ -69,7 +75,7 @@ GLIBC_CONFIGURE:= \
 		  $(if $(CONFIG_PKG_FORTIFY_SOURCE_1),--enable-fortify-source=1) \
 		  $(if $(CONFIG_PKG_FORTIFY_SOURCE_2),--enable-fortify-source=2) \
 		  $(if $(CONFIG_PKG_FORTIFY_SOURCE_3),--enable-fortify-source=3) \
-		--enable-kernel=6.6.0
+		--enable-kernel=$(GLIBC_MIN_KERNEL)
 
 export libc_cv_ssp=no
 export libc_cv_ssp_strong=no

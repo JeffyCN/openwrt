@@ -1,0 +1,22 @@
+From: Rockchip SDK <sdk@rock-chips.com>
+Subject: [PATCH] libsanitizer: Use renameat2 when __NR_renameat is unavailable
+
+Linux 6.5+ kernel headers drop __NR_renameat on architectures such as
+aarch64 in favor of __NR_renameat2. Fall back to renameat2 when
+__NR_renameat is not defined so gcc/final libsanitizer builds against
+external 6.12 kernel headers.
+
+--- a/libsanitizer/sanitizer_common/sanitizer_linux.cpp
++++ b/libsanitizer/sanitizer_common/sanitizer_linux.cpp
+@@ -496,7 +496,10 @@
+ }
+ 
+ uptr internal_rename(const char *oldpath, const char *newpath) {
+-#  if (defined(__riscv) || defined(__loongarch__)) && defined(__linux__)
++#  if SANITIZER_LINUX && defined(__NR_renameat2) && !defined(__NR_renameat)
++  return internal_syscall(SYSCALL(renameat2), AT_FDCWD, (uptr)oldpath, AT_FDCWD,
++                          (uptr)newpath, 0);
++#  elif (defined(__riscv) || defined(__loongarch__)) && defined(__linux__)
+   return internal_syscall(SYSCALL(renameat2), AT_FDCWD, (uptr)oldpath, AT_FDCWD,
+                           (uptr)newpath, 0);
+ #  elif SANITIZER_LINUX
