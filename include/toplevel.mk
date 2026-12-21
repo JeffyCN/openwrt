@@ -123,6 +123,10 @@ defconfig: scripts/config/conf prepare-tmpinfo FORCE
 	[ -L .config ] && export KCONFIG_OVERWRITECONFIG=1; \
 		$< $(KCONF_FLAGS) --defconfig=.config Config.in
 
+%_defconfig: FORCE
+	@test -r "$(TOPDIR)/configs/$@" || { echo "Defconfig not found: configs/$@" >&2; exit 1; }
+	$(TOPDIR)/scripts/rockchip-defconfig.sh "$(TOPDIR)/configs/$@"
+
 confdefault-y=allyes
 confdefault-m=allmod
 confdefault-n=allno
