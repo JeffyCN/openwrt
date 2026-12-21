@@ -1,0 +1,101 @@
+# OpenWrt for Rockchip SoCs
+
+This repository provides OpenWrt rootfs support and
+open-source Rockchip multimedia/GPU acceleration packages for Rockchip
+ARM64 SoCs (RK3399, RK3566, RK3568, RK3572, RK3576, RK3588).
+
+It uses a three-repository public layout on GitHub:
+
+- `JeffyCN/openwrt` (this repository, branch `rockchip-openwrt-25.12`)
+- `JeffyCN/openwrt-packages` (branch `rockchip-openwrt-25.12`)
+- `JeffyCN/openwrt-video` (branch `rockchip-openwrt-25.12`)
+
+## Key Design
+
+- **Kernel / Rootfs Decoupling (`CONFIG_TARGET_ROOTFS_ONLY=y`)**:
+  Every selected device yields a kernel-less, DTB-less rootfs image
+  paired with a separate kernel boot partition. Skips in-tree
+  kernel/DTB builds and omits `/lib/modules/<ver>`. External kernel
+  versions are detected dynamically from `EXTERNAL_KERNEL_TREE`, and
+  `toolchain/kernel-headers` runs out-of-tree (kernel tree stays
+  read-only).
+- **Single Generic Device Profile (`rockchip_sdk_rootfs`)**:
+  All ARM64 Rockchip SoCs share one rootfs-only profile
+  (`target/linux/rockchip/image/armv8.mk`).
+- **Modular `#include` Defconfigs (`configs/rockchip/`)**:
+  Composable fragments with last-assignment-wins overrides.
+- **Configurable System Defaults (`package/rockchip/rockchip-defaults`)**:
+  Hostname, timezone, SHA-512 root password, Dropbear SSH, and adaptive
+  `eth*` DHCP/MAC persistence via Kconfig.
+
+## Quick Start
+
+### 1. Fetch Sources
+
+```bash
+mkdir -p rk-openwrt && cd rk-openwrt
+git clone -b rockchip-openwrt-25.12 https://github.com/JeffyCN/openwrt.git openwrt
+# Use kernel-6.1 or kernel-6.12 (any >= 6.1 kernel tree is supported)
+git clone --depth=1 --single-branch -b kernel-6.1 \
+    https://github.com/JeffyCN/mirrors.git kernel
+
+# Optional: pre-fetch the pinned userspace sources into ./external
+# (if omitted, OpenWrt downloads the same pinned commits directly).
+./openwrt/scripts/rockchip-fetch-external.sh ./external
+```
+
+### 2. Build the OpenWrt Rootfs
+
+```bash
+cd openwrt
+./scripts/feeds update -a
+./scripts/feeds install -a
+make rockchip_rk3588_defconfig
+make -j$(nproc)
+```
+
+`feeds.conf.default` pulls the Rockchip `packages` and `video` feeds
+directly from `JeffyCN/openwrt-packages` and `JeffyCN/openwrt-video`,
+and pins `luci`, `routing`, and `telephony` to exact `v25.12.7`
+upstream commits with `^<sha>` syntax.
+
+Output images land under `bin/targets/rockchip/armv8-glibc/`
+(`openwrt-rockchip-armv8-rockchip_sdk_rootfs-ext4-rootfs.img` and
+`*-targz-rootfs.tar.gz`, with `sha256sums` in the same directory).
+
+### 3. Build the Matching Kernel
+
+```bash
+cd ../kernel
+make ARCH=arm64 rockchip_linux_defconfig
+make ARCH=arm64 Image dtbs modules -j$(nproc)
+```
+
+Default serial console: `ttyFIQ0` at `1500000` baud (`8N1`).
+
+**Kernel header note**: External kernel trees `>= 6.1` (including
+`6.1` and `6.12`) are supported. `gcc-14.3` includes a `libsanitizer`
+fallback to `__NR_renameat2` for `6.5+`/`6.12` headers. Clean or
+rebuild `toolchain/kernel-headers` when switching kernel trees.
+
+## Rockchip Userspace Package Matrix
+
+| OpenWrt Package        | `JeffyCN/mirrors` branch | Verified SHA (prefix) |
+| :--------------------- | :----------------------- | :-------------------- |
+| `rockchip-mpp`         | `mpp`                    | `9ebca5ae`            |
+| `rockchip-rga`         | `linux-rga`              | `57a1067a`            |
+| `libmali`              | `libmali`                | `4d1814eb`            |
+| `gstreamer1-rockchip`  | `gstreamer-rockchip`     | `f8fe4e36`            |
+| `rockchip-alsa-config` | `alsa-config`            | `55292570`            |
+
+## Built-in Defconfigs
+
+`rockchip_rk3399_defconfig`, `rockchip_rk3566_defconfig`,
+`rockchip_rk3568_defconfig`, `rockchip_rk3572_defconfig`,
+`rockchip_rk3576_defconfig`, `rockchip_rk3588_defconfig`.
+
+## Local Archive Cache (`ARCHIVES_DIR`)
+
+`include/download.mk` checks `ARCHIVES_DIR` (default `archives/`)
+before fetching upstream tarballs and verifies SHA-256/MD5 checksums.
+Use `scripts/rockchip-sync-archives.sh` to manage local caches.
