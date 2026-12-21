@@ -236,8 +236,17 @@ define DownloadMethod/rawgit
 	cd $(TMP_DIR)/dl && \
 	rm -rf $(SUBDIR) && \
 	[ \! -d $(SUBDIR) ] && \
-	git clone $(OPTS) $(URL) $(SUBDIR) && \
-	(cd $(SUBDIR) && git checkout $(SOURCE_VERSION)) && \
+	{ \
+		( [ -z "$(OPTS)" ] && \
+		  mkdir -p $(SUBDIR) && \
+		  git -C $(SUBDIR) init -q && \
+		  git -C $(SUBDIR) remote add origin $(URL) && \
+		  git -C $(SUBDIR) fetch --depth 1 origin $(SOURCE_VERSION) && \
+		  git -C $(SUBDIR) checkout -q FETCH_HEAD ) || \
+		( rm -rf $(SUBDIR) && \
+		  git clone $(OPTS) $(URL) $(SUBDIR) && \
+		  (cd $(SUBDIR) && git checkout $(SOURCE_VERSION)) ); \
+	} && \
 	export TAR_TIMESTAMP=`cd $(SUBDIR) && git log -1 --no-show-signature --format='@%ct'` && \
 	echo "Generating formal git archive (apply .gitattributes rules)" && \
 	(cd $(SUBDIR) && git config core.abbrev 8 && \
@@ -245,8 +254,7 @@ define DownloadMethod/rawgit
 	$(if $(filter skip,$(SUBMODULES)),true, \
 		$(TAR) --numeric-owner --owner=0 --group=0 --ignore-failed-read -C $(SUBDIR) -f $(SUBDIR).tar.git -r .git .gitmodules 2>/dev/null \
 	) && \
-	rm -rf $(SUBDIR) && mkdir $(SUBDIR) && \
-	$(TAR) -C $(SUBDIR) -xf $(SUBDIR).tar.git && \
+	rm -rf $(SUBDIR) && (umask 0022 && mkdir $(SUBDIR) && $(TAR) --no-same-permissions -C $(SUBDIR) -xf $(SUBDIR).tar.git) && \
 	(cd $(SUBDIR) && $(if $(filter skip,$(SUBMODULES)),true,git submodule update --init --recursive -- $(SUBMODULES) && \
 	rm -rf .git .gitmodules)) && \
 	echo "Packing checkout..." && \
