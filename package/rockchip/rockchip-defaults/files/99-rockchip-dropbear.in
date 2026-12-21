@@ -1,0 +1,34 @@
+#!/bin/sh
+# First-boot Dropbear SSH defaults configured via rockchip-defaults Kconfig.
+
+PORT='@@PORT@@'
+PW_AUTH='@@PW_AUTH@@'
+ROOT_PW_AUTH='@@ROOT_PW_AUTH@@'
+IFACE='@@IFACE@@'
+
+if uci -q get dropbear.@dropbear[0] >/dev/null 2>&1; then
+	changed=0
+	if ! uci -q get "dropbear.@dropbear[0].enable" >/dev/null 2>&1; then
+		uci set dropbear.@dropbear[0].enable='1'
+		changed=1
+	fi
+	if ! uci -q get "dropbear.@dropbear[0].Port" >/dev/null 2>&1; then
+		uci set "dropbear.@dropbear[0].Port=${PORT}"
+		changed=1
+	fi
+	if ! uci -q get "dropbear.@dropbear[0].PasswordAuth" >/dev/null 2>&1; then
+		uci set "dropbear.@dropbear[0].PasswordAuth=${PW_AUTH}"
+		changed=1
+	fi
+	if ! uci -q get "dropbear.@dropbear[0].RootPasswordAuth" >/dev/null 2>&1; then
+		uci set "dropbear.@dropbear[0].RootPasswordAuth=${ROOT_PW_AUTH}"
+		changed=1
+	fi
+	if [ -n "$IFACE" ] && ! uci -q get "dropbear.@dropbear[0].Interface" >/dev/null 2>&1; then
+		uci set "dropbear.@dropbear[0].Interface=${IFACE}"
+		changed=1
+	fi
+	[ "$changed" -eq 1 ] && uci commit dropbear
+fi
+
+exit 0

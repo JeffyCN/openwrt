@@ -1,0 +1,30 @@
+#!/bin/sh
+# First-boot Rockchip system defaults (hostname, timezone, root password).
+
+HOSTNAME='@@HOSTNAME@@'
+TIMEZONE='@@TIMEZONE@@'
+# shellcheck disable=SC2016
+ROOT_PW_HASH='@@ROOT_PW_HASH@@'
+
+if uci -q get system.@system[0] >/dev/null 2>&1; then
+	changed=0
+	if [ -n "$HOSTNAME" ] && ! uci -q get "system.@system[0].hostname" >/dev/null 2>&1; then
+		uci set "system.@system[0].hostname=${HOSTNAME}"
+		changed=1
+	fi
+	if [ -n "$TIMEZONE" ] && ! uci -q get "system.@system[0].timezone" >/dev/null 2>&1; then
+		uci set "system.@system[0].timezone=${TIMEZONE}"
+		changed=1
+	fi
+	[ "$changed" -eq 1 ] && uci commit system
+fi
+
+if [ -n "$ROOT_PW_HASH" ] && grep -q '^root::' /etc/shadow 2>/dev/null; then
+	awk -F: -v OFS=: -v h="$ROOT_PW_HASH" \
+		'$1 == "root" && $2 == "" { $2 = h } { print }' \
+		/etc/shadow > /etc/shadow.rk && \
+		chmod 0600 /etc/shadow.rk && \
+		mv /etc/shadow.rk /etc/shadow
+fi
+
+exit 0

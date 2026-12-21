@@ -1,0 +1,65 @@
+#!/bin/sh
+# Adaptive first-boot network configuration for Rockchip boards.
+# Detects all eth* interfaces dynamically (eth0, eth1, ...), optionally
+# persists a locally-administered MAC when the kernel assigned a random
+# address (addr_assign_type == 1), and applies the configured UCI proto.
+
+PROTO='@@PROTO@@'
+PERSIST_RANDOM_MAC='@@PERSIST_RANDOM_MAC@@'
+FORCE_LINK='@@FORCE_LINK@@'
+
+gen_mac() {
+	_r=$(head -c 5 /dev/urandom 2>/dev/null | od -An -tx1 | tr -d ' \n')
+	if [ ${#_r} -ne 10 ]; then
+		_u=$(cat /proc/sys/kernel/random/uuid 2>/dev/null) || return 1
+		_r=$(printf '%s' "$_u" | tr -d '-' | cut -c1-10)
+	fi
+	[ ${#_r} -eq 10 ] || return 1
+	_tail=$(printf '%s' "$_r" | sed 's/\(..\)/:\1/g')
+	printf '02%s\n' "$_tail"
+}
+
+idx=0
+found=0
+
+for path in /sys/class/net/eth*; do
+	[ -d "$path" ] || continue
+	dev="${path##*/}"
+	found=1
+
+	if [ "$idx" -eq 0 ]; then
+		iface="wan"
+	else
+		iface="wan${idx}"
+	fi
+	idx=$((idx + 1))
+
+	dev_sec="dev_${dev}"
+	if [ -z "$(uci -q get "network.${dev_sec}")" ]; then
+		uci set "network.${dev_sec}=device"
+		uci set "network.${dev_sec}.name=${dev}"
+
+		if [ "$PERSIST_RANDOM_MAC" = "1" ]; then
+			assign_type=$(cat "$path/addr_assign_type" 2>/dev/null || echo 0)
+			if [ "$assign_type" = "1" ]; then
+				mac=$(gen_mac) || exit 1
+				uci set "network.${dev_sec}.macaddr=${mac}"
+				ip link set "$dev" address "$mac" 2>/dev/null || true
+			fi
+		fi
+	fi
+
+	if [ -z "$(uci -q get "network.${iface}")" ]; then
+		uci set "network.${iface}=interface"
+		uci set "network.${iface}.device=${dev}"
+		uci set "network.${iface}.proto=${PROTO}"
+		if [ "$FORCE_LINK" = "1" ]; then
+			uci set "network.${iface}.force_link=1"
+		fi
+	fi
+done
+
+[ "$found" -eq 1 ] || exit 1
+uci commit network || exit 1
+
+exit 0

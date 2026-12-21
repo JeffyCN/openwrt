@@ -1,0 +1,18 @@
+From: Jeffy Chen <jeffy.chen@rock-chips.com>
+Subject: [PATCH] meson: find libdrm when kmssrc is enabled
+
+meson.build currently requires libdrm only when rkximage is enabled.
+When rkximage is disabled and kmssrc is enabled, drm_dep evaluates to
+not-found and gst/kmssrc/meson.build silently skips building kmssrc.
+
+--- a/meson.build
++++ b/meson.build
+@@ -84,7 +84,7 @@ gstpbutils_dep = dependency('gstreamer-p
+ glib_dep = dependency('glib-2.0', version : glib_req,
+   fallback : ['glib', 'libglib_dep'])
+ x11_dep = dependency('x11', required : get_option('rkximage'))
+-drm_dep = dependency('libdrm', required : get_option('rkximage'))
++drm_dep = dependency('libdrm', required : get_option('rkximage').enabled() or get_option('kmssrc').enabled())
+ mpp_dep = dependency('rockchip_mpp', required : get_option('rockchipmpp'))
+ rga_dep = dependency('librga', required : get_option('rga'))
+ 
