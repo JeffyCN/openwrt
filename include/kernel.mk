@@ -250,6 +250,21 @@ $(call KernelPackage/$(1)/config)
 			elif [ -e $$$$$$$$mod ]; then \
 				mkdir -p $$(1)/$(MODULES_SUBDIR) ; \
 				$(CP) -L $$$$$$$$mod $$(1)/$(MODULES_SUBDIR)/ ; \
+			elif [ -n "$(CONFIG_TARGET_ROOTFS_ONLY)" ]; then \
+				case "$$$$$$$$mod" in \
+					"$(LINUX_DIR)/"*) \
+						if [ -f "$(LINUX_DIR)/modules.order" ] && \
+						   grep -qF "$$$$$$$${mod##$(LINUX_DIR)/}" "$(LINUX_DIR)/modules.order"; then \
+							echo "ERROR: module '$$$$$$$$mod' is listed in modules.order but was not built." >&2; \
+							exit 1; \
+						fi; \
+						echo "NOTICE: module '$$$$$$$$mod' is not part of this kernel; skip."; \
+						;; \
+					*) \
+						echo "ERROR: module '$$$$$$$$mod' is missing." >&2; \
+						exit 1; \
+						;; \
+				esac; \
 			else \
 				echo "ERROR: module '$$$$$$$$mod' is missing." >&2; \
 				exit 1; \

@@ -6,6 +6,15 @@ ifdef CONFIG_TESTING_KERNEL
   KERNEL_PATCHVER:=$(KERNEL_TESTING_PATCHVER)
 endif
 
+EXT_KERNEL_DIR:=$(call qstrip,$(CONFIG_EXTERNAL_KERNEL_TREE))
+ifneq ($(and $(EXT_KERNEL_DIR),$(wildcard $(EXT_KERNEL_DIR)/Makefile)),)
+  EXT_KVER_MAJOR:=$(shell awk -F= '/^VERSION[[:space:]]*=/{gsub(/ /,"",$$2); print $$2; exit}' "$(EXT_KERNEL_DIR)/Makefile")
+  EXT_KVER_PATCH:=$(shell awk -F= '/^PATCHLEVEL[[:space:]]*=/{gsub(/ /,"",$$2); print $$2; exit}' "$(EXT_KERNEL_DIR)/Makefile")
+  EXT_KVER_SUB:=$(shell awk -F= '/^SUBLEVEL[[:space:]]*=/{gsub(/ /,"",$$2); print $$2; exit}' "$(EXT_KERNEL_DIR)/Makefile")
+  KERNEL_PATCHVER:=$(EXT_KVER_MAJOR).$(EXT_KVER_PATCH)
+  LINUX_VERSION-$(KERNEL_PATCHVER):=$(if $(filter-out 0,$(EXT_KVER_SUB)),.$(EXT_KVER_SUB))
+  LINUX_KERNEL_HASH-$(KERNEL_PATCHVER)$(LINUX_VERSION-$(KERNEL_PATCHVER)):=skip
+else
 KERNEL_DETAILS_FILE=$(GENERIC_PLATFORM_DIR)/kernel-$(KERNEL_PATCHVER)
 ifeq ($(wildcard $(KERNEL_DETAILS_FILE)),)
   $(error Missing kernel version/hash file for $(KERNEL_PATCHVER). Please create $(KERNEL_DETAILS_FILE))
@@ -20,6 +29,7 @@ ifdef KERNEL_TESTING_PATCHVER
   endif
 
   include $(KERNEL_TESTING_DETAILS_FILE)
+endif
 endif
 
 remove_uri_prefix=$(subst git://,,$(subst http://,,$(subst https://,,$(1))))

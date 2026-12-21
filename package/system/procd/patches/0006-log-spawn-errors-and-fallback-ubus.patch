@@ -1,0 +1,109 @@
+From: Rockchip SDK <sdk@rock-chips.com>
+Subject: [PATCH] procd: Log early spawn failures and fall back for ubusd
+
+Move privilege dropping (initgroups/setgid/setuid) before redirecting
+stderr to /dev/null in instance_run(), and report both privilege-drop
+and execvp failures directly to /dev/kmsg so early daemon failures are
+no longer silently swallowed.
+
+Also add a one-shot fallback in ubus_connect_cb() to log and launch
+/sbin/ubusd as root if procd has not connected to ubus.sock after
+repeated retries during STATE_UBUS, preventing a total boot hang.
+
+--- a/service/instance.c	2026-12-22 06:21:20.750290917 +0800
++++ b/service/instance.c	2026-12-22 06:21:20.790289002 +0800
+@@ -522,6 +522,34 @@
+ 
+ 	argv[argc] = NULL;
+ 
++	if (!in->has_jail && in->user && in->pw_gid && initgroups(in->user, in->pw_gid)) {
++		int kfd = open("/dev/kmsg", O_WRONLY | O_CLOEXEC);
++		if (kfd >= 0) {
++			dprintf(kfd, "<3>procd: failed to initgroups() for user %s: %m\n", in->user);
++			close(kfd);
++		}
++		ERROR("failed to initgroups() for user %s: %m\n", in->user);
++		exit(127);
++	}
++	if (!in->has_jail && in->gr_gid && setgid(in->gr_gid)) {
++		int kfd = open("/dev/kmsg", O_WRONLY | O_CLOEXEC);
++		if (kfd >= 0) {
++			dprintf(kfd, "<3>procd: failed to set group id %d: %m\n", in->gr_gid);
++			close(kfd);
++		}
++		ERROR("failed to set group id %d: %m\n", in->gr_gid);
++		exit(127);
++	}
++	if (!in->has_jail && in->uid && setuid(in->uid)) {
++		int kfd = open("/dev/kmsg", O_WRONLY | O_CLOEXEC);
++		if (kfd >= 0) {
++			dprintf(kfd, "<3>procd: failed to set user id %d: %m\n", in->uid);
++			close(kfd);
++		}
++		ERROR("failed to set user id %d: %m\n", in->uid);
++		exit(127);
++	}
++
+ 	_stdin = open("/dev/null", O_RDONLY);
+ 
+ 	if (_stdout == -1)
+@@ -543,20 +571,14 @@
+ 		closefd(_stderr);
+ 	}
+ 
+-	if (!in->has_jail && in->user && in->pw_gid && initgroups(in->user, in->pw_gid)) {
+-		ERROR("failed to initgroups() for user %s: %m\n", in->user);
+-		exit(127);
+-	}
+-	if (!in->has_jail && in->gr_gid && setgid(in->gr_gid)) {
+-		ERROR("failed to set group id %d: %m\n", in->gr_gid);
+-		exit(127);
+-	}
+-	if (!in->has_jail && in->uid && setuid(in->uid)) {
+-		ERROR("failed to set user id %d: %m\n", in->uid);
+-		exit(127);
+-	}
+-
+ 	execvp(argv[0], argv);
++	{
++		int kfd = open("/dev/kmsg", O_WRONLY | O_CLOEXEC);
++		if (kfd >= 0) {
++			dprintf(kfd, "<3>procd: execvp(%s) failed: %m\n", argv[0]);
++			close(kfd);
++		}
++	}
+ 	exit(127);
+ }
+ 
+--- a/ubus.c	2026-12-22 06:21:20.754290725 +0800
++++ b/ubus.c	2026-12-22 06:21:20.794288811 +0800
+@@ -18,12 +18,15 @@
+ #include <signal.h>
+ 
+ #include "procd.h"
++#include "service/service.h"
+ 
+ const char *ubus_socket = NULL;
+ static struct ubus_context *ctx;
+ static struct uloop_timeout ubus_timer;
+ static int timeout;
+ static struct udebug_ubus udebug;
++static int ubus_retries;
++static bool ubus_root_fallback;
+ 
+ static void
+ procd_udebug_cb(struct udebug_ubus *ctx, struct blob_attr *data, bool enabled)
+@@ -70,6 +73,13 @@
+ 
+ 	if (!ctx) {
+ 		DEBUG(4, "Connection to ubus failed\n");
++		ubus_retries++;
++		if (!ubus_root_fallback && ubus_retries >= 12) {
++			char ubus_cmd[] = "/sbin/ubusd";
++			ubus_root_fallback = true;
++			LOG("- ubus - timeout waiting for ubus.sock, retrying as root\n");
++			service_start_early("ubus-fallback", ubus_cmd, NULL, NULL);
++		}
+ 		timeout_retry();
+ 		return;
+ 	}

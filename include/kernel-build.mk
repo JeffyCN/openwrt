@@ -81,6 +81,37 @@ ifeq ($(DUMP)$(filter prereq clean refresh update,$(MAKECMDGOALS)),)
   endif
 endif
 
+ifdef CONFIG_TARGET_ROOTFS_ONLY
+  define Kernel/Prepare
+	rm -rf $(LINUX_DIR)
+	mkdir -p $(LINUX_DIR)/user_headers
+	if [ -d "$(BUILD_DIR_TOOLCHAIN)/linux-dev/include" ]; then \
+		$(CP) "$(BUILD_DIR_TOOLCHAIN)/linux-dev/include" $(LINUX_DIR)/user_headers/; \
+	elif [ -d "$(TOOLCHAIN_DIR)/include/linux" ]; then \
+		mkdir -p $(LINUX_DIR)/user_headers/include; \
+		for d in asm asm-generic drm linux misc mtd rdma scsi sound video xen; do \
+			[ -d "$(TOOLCHAIN_DIR)/include/$$$$d" ] && $(CP) "$(TOOLCHAIN_DIR)/include/$$$$d" $(LINUX_DIR)/user_headers/include/; \
+		done; \
+	fi
+	$(if $(wildcard $(EXT_KERNEL_DIR)/COPYING),cp -f "$(EXT_KERNEL_DIR)/COPYING" $(LINUX_DIR)/COPYING,touch $(LINUX_DIR)/COPYING)
+  endef
+
+  define Kernel/Configure
+	touch $(LINUX_DIR)/.config $(LINUX_DIR)/.config.prev \
+		$(LINUX_DIR)/modules.builtin $(LINUX_DIR)/modules.builtin.modinfo
+	echo 00000000000000000000000000000000 > $(LINUX_DIR)/.vermagic
+  endef
+
+  define Kernel/CompileModules
+  endef
+
+  define Kernel/CompileImage
+  endef
+
+  define Kernel/CollectDebug
+  endef
+endif
+
 define BuildKernel
   $(if $(QUILT),$(Build/Quilt))
   $(if $(LINUX_SITE),$(call Download,kernel))

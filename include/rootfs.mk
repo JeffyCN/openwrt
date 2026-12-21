@@ -123,5 +123,10 @@ define prepare_rootfs
 		$(1)/var/lock/*.lock
 	$(call clean_ipkg,$(1))
 	$(call mklibs,$(1))
+	$(if $(CONFIG_TARGET_ROOTFS_ONLY),rm -rf $(1)/lib/modules/[0-9]*)
+	@if [ -n "$(RK_SESSION)" ] && [ -x "$(TOPDIR)/../device/rockchip/common/post-build.sh" ]; then \
+		PATH="$$(echo "$$PATH" | tr ':' '\n' | grep -v "^$(STAGING_DIR_HOST)" | paste -sd':')" \
+		"$(TOPDIR)/../device/rockchip/common/post-build.sh" "$$(realpath "$(1)")" openwrt; \
+	fi
 	$(if $(SOURCE_DATE_EPOCH),find $(1)/ -mindepth 1 -execdir touch -hcd "@$(SOURCE_DATE_EPOCH)" "{}" +)
 endef

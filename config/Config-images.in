@@ -4,6 +4,17 @@
 
 menu "Target Images"
 
+	config TARGET_ROOTFS_ONLY
+		bool "Build rootfs only (skip kernel build and versioned modules)"
+		help
+		  Skip compiling the Linux kernel and installing version-bound
+		  /lib/modules/<ver> files into the rootfs. Use this when the
+		  boot partition carries a separately built SDK kernel.
+
+		  Note: kernel vermagic is stubbed to zero and /lib/modules/<ver>
+		  is omitted, so kmod-* packages are not ABI-matched to the boot
+		  kernel and should not be selected in rootfs-only mode.
+
 	menuconfig TARGET_ROOTFS_INITRAMFS
 		bool "ramdisk"
 		default y if USES_INITRAMFS

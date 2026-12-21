@@ -39,7 +39,9 @@ tools-y += cmake
 tools-y += cpio
 tools-y += dosfstools
 tools-y += e2fsprogs
+ifndef CONFIG_TARGET_ROOTFS_ONLY
 tools-y += elfutils
+endif
 tools-y += erofs-utils
 tools-y += expat
 tools-y += fakeroot

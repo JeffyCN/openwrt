@@ -58,6 +58,14 @@ define Package/kernel
   PKG_FLAGS:=nonshared
 endef
 
+ifdef CONFIG_TARGET_ROOTFS_ONLY
+define Package/kernel/install
+	echo $(LINUX_VERSION)~$(LINUX_VERMAGIC)-r$(LINUX_RELEASE) > $(STAGING_DIR)/kernel.version
+endef
+
+define Package/kernel/extra_provides
+endef
+else
 define Package/kernel/install
 	$(INSTALL_DIR) $(1)/$(MODULES_SUBDIR)
 	$(INSTALL_DATA) $(LINUX_DIR)/modules.builtin $(1)/$(MODULES_SUBDIR)
@@ -71,6 +79,7 @@ endef
 define Package/kernel/extra_provides
 	sed -e 's,.*/,,' $(LINUX_DIR)/modules.builtin;
 endef
+endif
 
 $(eval $(if $(DUMP),,$(call BuildPackage,kernel)))
 

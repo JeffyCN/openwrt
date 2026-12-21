@@ -40,27 +40,22 @@ my $full_output = (@ARGV > 0 && $ARGV[0] eq '-i') ? shift @ARGV : undef;
 
 my $len_data = length($indata);
 my $num_digits_per_line = 12;
-my $outdata = "";
 
-# Use the variable name of the file we read from, converting '/' and '.
+# Use the variable name of the file we read from, converting '/' and '.'
 # to '_', or, if this is stdin, just use "stdin" as the name.
 $var_name =~ s/\//_/g;
 $var_name =~ s/\./_/g;
 $var_name = "__$var_name" if $var_name =~ /^\d/;
 
-$outdata = "unsigned char $var_name\[] = { " if $full_output;
+binmode STDOUT;
+print "unsigned char $var_name\[] = {" if $full_output;
 
-for (my $key= 0; $key < $len_data; $key++) {
-	if ($key % $num_digits_per_line == 0) {
-		$outdata = substr($outdata, 0, -1)."\n  ";
-	}
-	$outdata .= sprintf("0x%.2x, ", ord(substr($indata, $key, 1)));
+my @lines;
+for (my $off = 0; $off < $len_data; $off += $num_digits_per_line) {
+	my $chunk = substr($indata, $off, $num_digits_per_line);
+	my @bytes = unpack('C*', $chunk);
+	push @lines, "\n  " . join(', ', map { sprintf('0x%.2x', $_) } @bytes);
 }
 
-$outdata = substr($outdata, 0, -2);
-$outdata .= "\n";
-
-$outdata .= "};\nunsigned int $var_name\_len = $len_data;\n" if $full_output;
-
-binmode STDOUT;
-print $outdata;
+print join(',', @lines) . "\n";
+print "};\nunsigned int $var_name\_len = $len_data;\n" if $full_output;

@@ -713,6 +713,7 @@ endef
 
 ifndef IB
 define Device/Build/dtb
+ifndef CONFIG_TARGET_ROOTFS_ONLY
   ifndef BUILD_DTS_$(1)
   BUILD_DTS_$(1) := 1
   $(KDIR)/image-$(1).dtb: FORCE
@@ -720,10 +721,12 @@ define Device/Build/dtb
 
   compile-dtb: $(KDIR)/image-$(1).dtb
   endif
+endif
 
 endef
 
 define Device/Build/dtbo
+ifndef CONFIG_TARGET_ROOTFS_ONLY
   ifndef BUILD_DTSO_$(1)
   BUILD_DTSO_$(1) := 1
   $(KDIR)/image-$(1).dtbo: FORCE
@@ -731,6 +734,7 @@ define Device/Build/dtbo
 
   compile-dtb: $(KDIR)/image-$(1).dtbo
   endif
+endif
 
 endef
 endif

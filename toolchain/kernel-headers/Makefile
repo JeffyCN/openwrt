@@ -85,6 +85,33 @@ define Host/Configure/post/mipsel
 	$(call Host/Configure/lzma)
 endef
 
+ifneq ($(call qstrip,$(CONFIG_EXTERNAL_KERNEL_TREE)),)
+EXT_KDIR:=$(call qstrip,$(CONFIG_EXTERNAL_KERNEL_TREE))
+define Host/Prepare
+	rm -rf $(BUILD_DIR_TOOLCHAIN)/linux-*
+	mkdir -p $(HOST_BUILD_DIR)/arch/$(LINUX_KARCH) $(BUILD_DIR_TOOLCHAIN)/linux-dev
+	rsync -a --exclude='generated/' --exclude='*.o' --exclude='.*' \
+		"$(EXT_KDIR)/Makefile" "$(EXT_KDIR)/Kbuild" \
+		"$(EXT_KDIR)/scripts" "$(EXT_KDIR)/include" \
+		"$(HOST_BUILD_DIR)/"
+	for p in Makefile Kbuild include tools; do \
+		[ -e "$(EXT_KDIR)/arch/$(LINUX_KARCH)/$$$$p" ] && \
+		rsync -a --exclude='generated/' --exclude='*.o' --exclude='.*' \
+			"$(EXT_KDIR)/arch/$(LINUX_KARCH)/$$$$p" \
+			"$(HOST_BUILD_DIR)/arch/$(LINUX_KARCH)/"; \
+	done; true
+	if [ -d "$(EXT_KDIR)/tools/include" ]; then \
+		mkdir -p "$(HOST_BUILD_DIR)/tools"; \
+		rsync -a "$(EXT_KDIR)/tools/include" "$(HOST_BUILD_DIR)/tools/"; \
+	fi
+	ln -snf linux-$(LINUX_VERSION) $(BUILD_DIR_TOOLCHAIN)/linux
+endef
+
+define Host/Configure
+	$(call Host/Configure/all)
+	$(call Host/Configure/post/$(ARCH))
+endef
+else
 define Host/Prepare
 	rm -rf $(BUILD_DIR_TOOLCHAIN)/linux-*
 	$(call Kernel/Prepare/Default)
@@ -98,6 +125,7 @@ define Host/Configure
 	$(call Host/Configure/all)
 	$(call Host/Configure/post/$(ARCH))
 endef
+endif
 
 define Host/Compile
 endef
