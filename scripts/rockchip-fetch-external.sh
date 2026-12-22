@@ -31,6 +31,7 @@ linux-rga:linux-rga:57a1067a246c71fa6c9a355d1668884fda155dd5
 libmali:libmali:4d1814ebc46ddbc3345a985743cc52eb4e5f885d
 gstreamer-rockchip:gstreamer-rockchip:f8fe4e36d9979390c2ee25e8395d1e4556ed3d18
 alsa-config:alsa-config:5529257039c41955724c1069796f5cb7b2015c77
+camera_engine_rkaiq:rkaiq-2024_04_08:bd19d1ee0d4c21945f156f75a8eb1cdafed2777a
 "
 
 mkdir -p "$DEST"

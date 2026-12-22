@@ -1,0 +1,17 @@
+From: Jeffy Chen <jeffy.chen@rock-chips.com>
+Subject: [PATCH] CMakeLists: disable IspFec subdirectory
+
+IspFec is not required for the 3A service and fails to build under the
+OpenWrt cross toolchain.
+
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -14,7 +14,7 @@ else()
+     message(WARNING "use rkaiq dir:${PROJECT_SOURCE_DIR}/rkaiq")
+ endif()
+ add_subdirectory(rkisp_demo)
+-add_subdirectory(IspFec)
++#add_subdirectory(IspFec)
+ add_subdirectory(smart_ir)
+ add_subdirectory(media_enquiry)
+ add_subdirectory(rk_stream)

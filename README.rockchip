@@ -87,6 +87,7 @@ rebuild `toolchain/kernel-headers` when switching kernel trees.
 | `libmali`              | `libmali`                | `4d1814eb`            |
 | `gstreamer1-rockchip`  | `gstreamer-rockchip`     | `f8fe4e36`            |
 | `rockchip-alsa-config` | `alsa-config`            | `55292570`            |
+| `camera-engine-rkaiq`  | `camera_engine_rkaiq`    | `bd19d1ee`            |
 
 ## Built-in Defconfigs
 
