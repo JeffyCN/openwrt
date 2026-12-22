@@ -100,3 +100,29 @@ rebuild `toolchain/kernel-headers` when switching kernel trees.
 `include/download.mk` checks `ARCHIVES_DIR` (default `archives/`)
 before fetching upstream tarballs and verifies SHA-256/MD5 checksums.
 Use `scripts/rockchip-sync-archives.sh` to manage local caches.
+
+## Flashing the Rootfs Image
+
+The build outputs an ext4 rootfs image at:
+
+```
+bin/targets/rockchip/armv8-glibc/openwrt-rockchip-armv8-rockchip_sdk_rootfs-ext4-rootfs.img
+```
+
+Flash it to the `rootfs` partition in Loader/Maskrom mode using
+`upgrade_tool` (or `rkdeveloptool`):
+
+```bash
+# Option 1: upgrade_tool (Rockchip Linux tool)
+sudo upgrade_tool DI -rootfs bin/targets/rockchip/armv8-glibc/openwrt-rockchip-armv8-rockchip_sdk_rootfs-ext4-rootfs.img
+sudo upgrade_tool RD
+
+# Option 2: rkdeveloptool (open-source tool)
+# Replace <start_sector> with the rootfs partition offset from your parameter.txt
+rkdeveloptool ppt
+rkdeveloptool wl <start_sector> bin/targets/rockchip/armv8-glibc/openwrt-rockchip-armv8-rockchip_sdk_rootfs-ext4-rootfs.img
+rkdeveloptool rd
+```
+
+Default login credentials are `root` / `rockchip` (override in `menuconfig`
+under Rockchip rootfs options). SSH (`dropbear`) listens on port `22`.
