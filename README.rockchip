@@ -80,12 +80,12 @@ rebuild `toolchain/kernel-headers` when switching kernel trees.
 
 ## Rockchip Userspace Package Matrix
 
-| OpenWrt Package        | `JeffyCN/mirrors` branch | Verified SHA (prefix) |
+| OpenWrt Package        | Source / branch          | Verified SHA (prefix) |
 | :--------------------- | :----------------------- | :-------------------- |
 | `rockchip-mpp`         | `mpp`                    | `9ebca5ae`            |
 | `rockchip-rga`         | `linux-rga`              | `57a1067a`            |
 | `libmali`              | `libmali`                | `4d1814eb`            |
-| `gstreamer1-rockchip`  | `gstreamer-rockchip`     | `f8fe4e36`            |
+| `gstreamer1-rockchip`  | `JeffyCN/gstreamer-rockchip` | `a3c95b61`            |
 | `rockchip-alsa-config` | `alsa-config`            | `55292570`            |
 | `camera-engine-rkaiq`  | `camera_engine_rkaiq`    | `bd19d1ee`            |
 
