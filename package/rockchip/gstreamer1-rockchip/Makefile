@@ -7,8 +7,10 @@ include $(TOPDIR)/rules.mk
 PKG_NAME:=gstreamer1-rockchip
 PKG_BUILD_DIR:=$(BUILD_DIR)/gstreamer1-rockchip-1.0.0
 PKG_VERSION:=1.0.0
-PKG_SDK_SRC:=gstreamer-rockchip
-PKG_MIRRORS_COMMIT:=f8fe4e36d9979390c2ee25e8395d1e4556ed3d18
+PKG_SOURCE_PROTO:=git
+PKG_SOURCE_URL:=https://github.com/JeffyCN/gstreamer-rockchip.git
+PKG_MIRROR_HASH:=23792f06851edffdf426fd66988fafa657d1e5ce9abdcab4492a083d9288b26c
+PKG_SOURCE_VERSION:=a3c95b61510691ca1b84f84dd8593bd857416691
 PKG_RELEASE:=1
 
 PKG_MAINTAINER:=OpenWrt Rockchip port
@@ -19,7 +21,6 @@ PKG_CONFIG_DEPENDS:= \
 	CONFIG_GSTREAMER1_ROCKCHIP_KMSSRC
 
 include $(INCLUDE_DIR)/package.mk
-include ../sdk-src.mk
 include $(INCLUDE_DIR)/meson.mk
 
 define Package/gstreamer1-rockchip
